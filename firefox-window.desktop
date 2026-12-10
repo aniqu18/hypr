@@ -1,0 +1,8 @@
+[Desktop Entry]
+# Helper for open-link.sh: the X-SnapInstanceName line makes the launcher share
+# files (e.g. from /tmp) into the Firefox snap's sandbox.
+Type=Application
+Name=Firefox (new window)
+Exec=/snap/bin/firefox --new-window %U
+X-SnapInstanceName=firefox
+NoDisplay=true

@@ -9,6 +9,7 @@
 # Usage: ws.sh go N     switch every monitor to workspace N
 #        ws.sh move N   send the focused window to workspace N (on its monitor), then switch
 #        ws.sh next | prev
+#        ws.sh sync     put every monitor on the focused monitor's workspace number
 
 mons=$(hyprctl -j monitors) || exit 1
 
@@ -29,9 +30,10 @@ cur_n=$(( (cur_id - 1) % 10 + 1 ))
 case "$1" in
   go)   n=$2 ;;
   move) n=$2 ;;
+  sync) n=$cur_n ;;
   next) n=$(( cur_n % 10 + 1 )) ;;
   prev) n=$(( (cur_n + 8) % 10 + 1 )) ;;
-  *)    echo "usage: $0 go|move N | next | prev" >&2; exit 2 ;;
+  *)    echo "usage: $0 go|move N | next | prev | sync" >&2; exit 2 ;;
 esac
 case "$n" in ''|*[!0-9]*) exit 2 ;; esac
 [ "$n" -ge 1 ] && [ "$n" -le 10 ] || exit 2
