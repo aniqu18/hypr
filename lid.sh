@@ -20,6 +20,7 @@ fi
 
 echo "monitor = $rule" > "$conf"
 hyprctl keyword monitor "$rule"
+~/.config/hypr/cursor-reset.sh 1 &   # monitor change can leave a ghost cursor
 
 case "$rule" in
     *disable) ;;
