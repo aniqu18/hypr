@@ -11,6 +11,18 @@
 # Usage: cursor-reset.sh [delay-seconds...]   e.g. "cursor-reset.sh 1 3 6"
 # runs the reset after each delay (counted from the start).
 
+# Hyprland 0.55+ takes Lua via "hyprctl eval"; older versions use keyword/dispatch.
+if [ "$(hyprctl eval 'return 1' 2>/dev/null)" = ok ]; then lua=1; else lua=; fi
+
+set_hw_cursors() {
+    if [ -n "$lua" ]; then hyprctl eval "hl.config({ cursor = { no_hardware_cursors = $1 } })" >/dev/null
+    else hyprctl keyword cursor:no_hardware_cursors "$1" >/dev/null; fi
+}
+move_cursor() {  # x y
+    if [ -n "$lua" ]; then hyprctl eval "hl.dispatch(hl.dsp.cursor.move({ x = $1, y = $2 }))" >/dev/null
+    else hyprctl dispatch movecursor "$1" "$2" >/dev/null; fi
+}
+
 reset() {
     val=$(hyprctl getoption cursor:no_hardware_cursors -j | sed -n 's/.*"int": *\([0-9]*\).*/\1/p')
     [ -n "$val" ] || val=1
@@ -18,10 +30,10 @@ reset() {
     pos=$(hyprctl cursorpos | tr -d ' ' | tr ',' ' ')   # "x y"
     # Separate calls with a pause and a cursor update in between, so Hyprland
     # really sees the intermediate value (a single --batch might not).
-    hyprctl keyword cursor:no_hardware_cursors "$tmp" >/dev/null
-    [ -n "$pos" ] && hyprctl dispatch movecursor $pos >/dev/null
+    set_hw_cursors "$tmp"
+    [ -n "$pos" ] && move_cursor $pos
     sleep 0.3
-    hyprctl keyword cursor:no_hardware_cursors "$val" >/dev/null
+    set_hw_cursors "$val"
 }
 
 [ $# -eq 0 ] && set -- 0

@@ -42,7 +42,11 @@ addr=$(hyprctl -j clients | jq -r --argjson ws "$ws" '
     | sort_by(.focusHistoryID) | .[0].address // empty')
 
 if [ -n "$addr" ]; then
-    hyprctl dispatch focuswindow "address:$addr" >/dev/null
+    if [ "$(hyprctl eval 'return 1' 2>/dev/null)" = ok ]; then   # Hyprland 0.55+
+        hyprctl eval "hl.dispatch(hl.dsp.focus({ window = \"address:$addr\" }))" >/dev/null
+    else
+        hyprctl dispatch focuswindow "address:$addr" >/dev/null
+    fi
     sleep 0.15   # let Firefox notice which of its windows is now focused
     open_in tab "$@"
 else

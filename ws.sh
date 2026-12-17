@@ -38,17 +38,29 @@ esac
 case "$n" in ''|*[!0-9]*) exit 2 ;; esac
 [ "$n" -ge 1 ] && [ "$n" -le 10 ] || exit 2
 
-# Don't let focusmonitor warp the mouse while we hop between monitors.
-batch="keyword cursor:no_warps true"
-
-if [ "$1" = move ]; then
-  batch="$batch ; dispatch movetoworkspacesilent $(( $(offset_of "$focused") + n ))"
-fi
+others=$(printf '%s\n' "$layout" | awk -v f="$focused" '$1 != f { print $1 }')
+target() { echo $(( $(offset_of "$1") + n )); }
 
 # Switch the other monitors first, the focused one last, so focus stays where it was.
-for m in $(printf '%s\n' "$layout" | awk -v f="$focused" '$1 != f { print $1 }') "$focused"; do
-  batch="$batch ; dispatch focusmonitor $m ; dispatch workspace $(( $(offset_of "$m") + n ))"
-done
-
-batch="$batch ; keyword cursor:no_warps false"
-hyprctl --batch "$batch" >/dev/null
+# no_warps: don't let the monitor hops move the mouse.
+if [ "$(hyprctl eval 'return 1' 2>/dev/null)" = ok ]; then
+  # Hyprland 0.55+: dispatchers are Lua; run every step in one eval.
+  lua='hl.config({ cursor = { no_warps = true } })'
+  if [ "$1" = move ]; then
+    lua="$lua; hl.dispatch(hl.dsp.window.move({ workspace = $(target "$focused"), follow = false }))"
+  fi
+  for m in $others "$focused"; do
+    lua="$lua; hl.dispatch(hl.dsp.focus({ monitor = \"$m\" })); hl.dispatch(hl.dsp.focus({ workspace = $(target "$m") }))"
+  done
+  hyprctl eval "$lua; hl.config({ cursor = { no_warps = false } })" >/dev/null
+else
+  # Hyprland <= 0.54
+  batch="keyword cursor:no_warps true"
+  if [ "$1" = move ]; then
+    batch="$batch ; dispatch movetoworkspacesilent $(target "$focused")"
+  fi
+  for m in $others "$focused"; do
+    batch="$batch ; dispatch focusmonitor $m ; dispatch workspace $(target "$m")"
+  done
+  hyprctl --batch "$batch ; keyword cursor:no_warps false" >/dev/null
+fi

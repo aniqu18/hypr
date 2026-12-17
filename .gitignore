@@ -1,2 +1,6 @@
 # Written by lid.sh; reflects the current lid state of this machine
 lid-monitor.conf
+
+# Per-machine overrides, see the end of hyprland.conf
+local.conf
+local.lua
